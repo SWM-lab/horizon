@@ -165,11 +165,11 @@ public final class LauncherActivity extends Activity {
     /**
      * The launcher's colours as the game kept them before asking for the restart (android.rs
      * `keep_restart_look`): background, plate, plate border, accent, text, muted text and bar
-     * track. Horizon Android's default dark theme when there are none.
+     * track. Starling's ink and lime when there are none.
      */
     private static int[] restartLook(Context context) {
-        int[] look = {0xFF13111C, 0xFF1E1A2B, 0xFF5A5468, 0xFF8B78F0, 0xFFF5F2FC, 0xFFA39BBF,
-                0xFF2C2839};
+        int[] look = {0xFF0B0B0C, 0xFF161618, 0xFF454547, 0xFFC8F53B, 0xFFFFFFFF, 0xFFA2A2A3,
+                0xFF222224};
         File file = new File(context.getFilesDir(), "restart-look");
         try (FileInputStream in = new FileInputStream(file)) {
             byte[] bytes = new byte[256];

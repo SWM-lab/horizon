@@ -2099,7 +2099,8 @@ fn wrapping_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Vec
 #[serde(rename_all = "kebab-case")]
 pub enum ThemePreset {
     #[default]
-    ObsidianViolet,
+    #[serde(alias = "obsidian-violet")]
+    Starling,
     CyberCyan,
     EmeraldForest,
     CrimsonEmber,
@@ -2111,7 +2112,7 @@ pub enum ThemePreset {
 
 impl ThemePreset {
     pub const ALL: [Self; 8] = [
-        Self::ObsidianViolet,
+        Self::Starling,
         Self::CyberCyan,
         Self::EmeraldForest,
         Self::CrimsonEmber,
@@ -2123,7 +2124,7 @@ impl ThemePreset {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::ObsidianViolet => "Obsidian Violet",
+            Self::Starling => "Starling",
             Self::CyberCyan => "Cyber Cyan",
             Self::EmeraldForest => "Emerald Forest",
             Self::CrimsonEmber => "Crimson Ember",
@@ -2136,7 +2137,7 @@ impl ThemePreset {
 
     pub fn subtitle(self) -> &'static str {
         match self {
-            Self::ObsidianViolet => "Signature Sunrise dark violet",
+            Self::Starling => "Ink, paper and lime",
             Self::CyberCyan => "Deep slate with electric cyan",
             Self::EmeraldForest => "Woodland moss with emerald mint",
             Self::CrimsonEmber => "Obsidian ruby with warm coral",
@@ -2150,9 +2151,7 @@ impl ThemePreset {
     /// Returns `(bg_rgb, surface_rgb, accent_rgb, grad_start_rgb, grad_mid_rgb, grad_end_rgb, is_light)`
     pub fn palette_rgb(self) -> (u32, u32, u32, u32, u32, u32, bool) {
         match self {
-            Self::ObsidianViolet | Self::Custom => (
-                0x13111C, 0x1D192B, 0x9A7BFF, 0x161129, 0x1E1638, 0x0E0C16, false,
-            ),
+            Self::Starling | Self::Custom => (INK, INK_2, LIME, INK_2, INK, INK, false),
             Self::CyberCyan => (
                 0x0C131F, 0x152033, 0x38BDF8, 0x0D1B2E, 0x102942, 0x09101B, false,
             ),
@@ -2247,8 +2246,14 @@ impl GradientDirection {
 }
 
 /// Curated palette swatches for quick one-tap selection in Launcher Settings -> Theme.
+/// Starling's palette: two inks, paper and lime.
+pub const INK: u32 = 0x0B0B0C;
+pub const INK_2: u32 = 0x161618;
+pub const PAPER: u32 = 0xFFFFFF;
+pub const LIME: u32 = 0xC8F53B;
+
 pub const THEME_ACCENT_SWATCHES: [(u32, &str, &str); 8] = [
-    (0x9A7BFF, "#9A7BFF", "Violet"),
+    (LIME, "#C8F53B", "Lime"),
     (0x38BDF8, "#38BDF8", "Cyan"),
     (0x34D399, "#34D399", "Emerald"),
     (0xF87171, "#F87171", "Crimson"),
@@ -2259,7 +2264,7 @@ pub const THEME_ACCENT_SWATCHES: [(u32, &str, &str); 8] = [
 ];
 
 pub const THEME_BG_SWATCHES_DARK: [(u32, &str, &str); 6] = [
-    (0x13111C, "#13111C", "Obsidian"),
+    (INK, "#0B0B0C", "Ink"),
     (0x0C131F, "#0C131F", "Abyss Blue"),
     (0x0D1714, "#0D1714", "Deep Pine"),
     (0x191013, "#191013", "Dark Ruby"),
@@ -2296,16 +2301,16 @@ pub struct LauncherThemeConfig {
 impl Default for LauncherThemeConfig {
     fn default() -> Self {
         Self {
-            preset: ThemePreset::ObsidianViolet,
+            preset: ThemePreset::Starling,
             appearance: ThemeAppearance::Dark,
             background_mode: BackgroundMode::Solid,
-            custom_bg_hex: "#13111C".into(),
-            custom_surface_hex: "#1D192B".into(),
-            custom_accent_hex: "#9A7BFF".into(),
+            custom_bg_hex: "#0B0B0C".into(),
+            custom_surface_hex: "#161618".into(),
+            custom_accent_hex: "#C8F53B".into(),
             gradient_direction: GradientDirection::DiagonalDown,
-            gradient_start_hex: "#1A1333".into(),
-            gradient_mid_hex: "#131A2E".into(),
-            gradient_end_hex: "#0D0B14".into(),
+            gradient_start_hex: "#161618".into(),
+            gradient_mid_hex: "#0B0B0C".into(),
+            gradient_end_hex: "#0B0B0C".into(),
             gradient_mid_pos: 0.50,
             use_three_stops: true,
         }
@@ -2410,27 +2415,33 @@ impl Default for ResolvedTheme {
 
 impl LauncherThemeConfig {
     pub fn sanitize(&mut self) {
+        // The old default, saved by an earlier build and never edited, becomes Starling's.
+        if self.preset == ThemePreset::Starling
+            && self.custom_accent_hex.eq_ignore_ascii_case("#9A7BFF")
+        {
+            self.apply_preset(ThemePreset::Starling);
+        }
         if !self.gradient_mid_pos.is_finite() {
             self.gradient_mid_pos = 0.50;
         }
         self.gradient_mid_pos = self.gradient_mid_pos.clamp(0.15, 0.85);
         if parse_hex_color(&self.custom_bg_hex).is_none() {
-            self.custom_bg_hex = "#13111C".into();
+            self.custom_bg_hex = "#0B0B0C".into();
         }
         if parse_hex_color(&self.custom_surface_hex).is_none() {
-            self.custom_surface_hex = "#1D192B".into();
+            self.custom_surface_hex = "#161618".into();
         }
         if parse_hex_color(&self.custom_accent_hex).is_none() {
-            self.custom_accent_hex = "#9A7BFF".into();
+            self.custom_accent_hex = "#C8F53B".into();
         }
         if parse_hex_color(&self.gradient_start_hex).is_none() {
-            self.gradient_start_hex = "#1A1333".into();
+            self.gradient_start_hex = "#161618".into();
         }
         if parse_hex_color(&self.gradient_mid_hex).is_none() {
-            self.gradient_mid_hex = "#131A2E".into();
+            self.gradient_mid_hex = "#0B0B0C".into();
         }
         if parse_hex_color(&self.gradient_end_hex).is_none() {
-            self.gradient_end_hex = "#0D0B14".into();
+            self.gradient_end_hex = "#0B0B0C".into();
         }
     }
 
@@ -2473,7 +2484,7 @@ impl LauncherThemeConfig {
         if is_light && rgb_luminance(bg_rgb) < 0.45 {
             bg_rgb = blend_rgb(0xF3F1FA, def_acc, 0.06);
         } else if !is_light && rgb_luminance(bg_rgb) > 0.65 {
-            bg_rgb = 0x13111C;
+            bg_rgb = INK;
         }
 
         let mut accent_rgb = parse_hex_color(&self.custom_accent_hex).unwrap_or(def_acc);
@@ -2570,7 +2581,7 @@ impl LauncherThemeConfig {
             bg_rgb
         };
 
-        ResolvedTheme {
+        let mut theme = ResolvedTheme {
             is_light,
             is_gradient: self.background_mode == BackgroundMode::Gradient,
             gradient_direction: self.gradient_direction,
@@ -2596,7 +2607,28 @@ impl LauncherThemeConfig {
             text_muted: color::hex(text_muted_rgb, 255),
             success: color::hex(if is_light { 0x15803D } else { 0x4ADE80 }, 255),
             danger: color::hex(if is_light { 0xDC2626 } else { 0xF87171 }, 255),
+        };
+        if self.preset == ThemePreset::Starling
+            && !is_light
+            && self.background_mode == BackgroundMode::Solid
+        {
+            let paper = |a: f32| color::hex(blend_rgb(INK_2, PAPER, a), 255);
+            theme.bg_solid = color::hex(INK, 255);
+            theme.sidebar_bg = color::hex(INK, 255);
+            theme.header_bg = color::hex(INK, 255);
+            theme.surface = color::hex(INK_2, 255);
+            theme.surface_dim = color::hex(INK_2, 255);
+            theme.surface_bright = paper(0.05);
+            theme.surface_selected = paper(0.08);
+            theme.border = paper(0.10);
+            theme.border_strong = paper(0.28);
+            theme.on_accent = color::hex(INK, 255);
+            theme.accent_text = theme.on_accent;
+            theme.text_primary = color::hex(PAPER, 255);
+            theme.text_muted = paper(0.60);
+            theme.success = theme.accent;
         }
+        theme
     }
 }
 
@@ -2852,7 +2884,7 @@ mod tests {
             ..Default::default()
         };
         cfg.sanitize();
-        assert_eq!(cfg.custom_bg_hex, "#13111C");
+        assert_eq!(cfg.custom_bg_hex, "#0B0B0C");
         assert_eq!(cfg.gradient_mid_pos, 0.85);
 
         cfg.apply_preset(ThemePreset::DaylightFrost);

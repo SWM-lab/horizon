@@ -1198,14 +1198,7 @@ impl Launcher {
         ui.avatar_head_2d(pill_x + 6.0, pill_y + 4.0, 28.0, &account_name);
         if self.login.signed_in {
             ui.rounded(pill_x + 26.0, pill_y + 24.0, 9.0, 9.0, 4.5, my3_bg());
-            ui.rounded(
-                pill_x + 27.0,
-                pill_y + 25.0,
-                7.0,
-                7.0,
-                3.5,
-                color::hex(0x59D98E, 255),
-            );
+            ui.rounded(pill_x + 27.0, pill_y + 25.0, 7.0, 7.0, 3.5, my3_accent());
         }
         let fitted_acct = ui.fit_text(Face::Medium, 13.5, &account_name, pill_w - 62.0);
         ui.text(
@@ -1237,7 +1230,7 @@ impl Launcher {
             my3_border(),
         );
         let nav_start_y = 62.0;
-        let nav_step = ((h - nav_start_y - 14.0) / 6.0).clamp(36.0, 48.0);
+        let nav_step = ((h - nav_start_y - 8.0) / Page::ALL.len() as f32).clamp(36.0, 48.0);
         let nav_h = (nav_step - 5.0).clamp(32.0, 41.0);
         let selected_idx = Page::ALL
             .iter()
@@ -1267,6 +1260,14 @@ impl Launcher {
             nav_h * 0.5,
             my3_nav_active(),
         );
+        ui.rounded(
+            10.0,
+            self.anim.nav_pill_y + nav_h * 0.25,
+            3.0,
+            nav_h * 0.5,
+            1.5,
+            my3_accent(),
+        );
 
         for (i, page) in Page::ALL.iter().enumerate() {
             let nx = 10.0;
@@ -1279,7 +1280,7 @@ impl Launcher {
                 nx + 14.0,
                 ny + (nav_h - 17.0) * 0.5,
                 17.0,
-                fg,
+                if selected { my3_accent() } else { fg },
             );
             let label = ui.fit_text(Face::Medium, 13.5, page.name(), nw - 42.0);
             ui.text(
@@ -1427,87 +1428,96 @@ impl Launcher {
                     Action::CancelInstall,
                 );
             } else {
-                let card_y = 66.0 + slide_y;
-                let card_h = (h - 178.0).clamp(220.0, 280.0);
-                ui.rounded(content_x, card_y, content_w, card_h, 20.0, my3_surface());
-                ui.border(content_x, card_y, content_w, card_h, 20.0, my3_border());
-
-                ui.text(
+                // One headline, one line of facts, one large action. No card.
+                let large = !compact && h >= 340.0;
+                let title_size = if large { 44.0 } else { 30.0 };
+                let title_y = (h * 0.24).max(76.0) + slide_y;
+                let title = ui.fit_text(
                     Face::SemiBold,
-                    23.0,
-                    content_x + 22.0,
-                    card_y + 18.0,
-                    my3_text(),
+                    title_size,
                     if installed {
                         "Ready to play"
-                    } else if compact {
-                        "Your Java worlds"
                     } else {
-                        "Your Java worlds, on Android"
+                        "Set up your game"
                     },
+                    content_w,
+                );
+                ui.text(
+                    Face::SemiBold,
+                    title_size,
+                    content_x,
+                    title_y,
+                    my3_text(),
+                    &title,
+                );
+                let facts = ui.fit_text(
+                    Face::Regular,
+                    15.0,
+                    &format!(
+                        "Minecraft 26.3, {} renderer",
+                        self.catalog.config.renderer.label()
+                    ),
+                    content_w,
                 );
                 ui.text(
                     Face::Regular,
-                    14.0,
-                    content_x + 22.0,
-                    card_y + 52.0,
+                    15.0,
+                    content_x,
+                    title_y + title_size * 1.45 + 6.0,
                     my3_muted(),
-                    &format!(
-                        "Minecraft 26.3 • Profile {} • {}",
-                        self.catalog.config.profile + 1,
-                        self.catalog.config.renderer.label()
-                    ),
+                    &facts,
                 );
 
-                let btn_y = (h - 92.0).max(card_y + card_h + 12.0);
-                let play_w = content_w.min(256.0);
-                let is_launching = self.launching;
-                if is_launching {
-                    let radius = 19.0;
-                    ui.rounded(content_x, btn_y, play_w, 46.0, radius, my3_accent_soft());
-                    ui.stroke_rounded(content_x, btn_y, play_w, 46.0, radius, 1.6, my3_accent());
-                    let bar_w = (play_w - 28.0).max(40.0);
-                    let bar_x = content_x + 14.0;
-                    let bar_y = btn_y + 34.0;
-                    ui.rounded(bar_x, bar_y, bar_w, 5.0, 2.5, my3_track());
-                    let sw = (bar_w * 0.36).clamp(24.0, bar_w);
-                    let sx = bar_x + (bar_w - sw) * self.anim.shimmer_phase.clamp(0.0, 1.0);
-                    ui.rounded(sx, bar_y, sw, 5.0, 2.5, my3_accent());
-                    ui.centered_fit(
-                        Face::SemiBold,
-                        15.0,
-                        [content_x + 12.0, btn_y + 4.0, play_w - 24.0, 26.0],
-                        my3_text(),
-                        if installed {
-                            "Starting Starling…"
-                        } else {
-                            "Opening setup…"
-                        },
-                    );
+                let btn_h = 64.0;
+                let btn_y = h - btn_h - 52.0;
+                let profile_w = 132.0;
+                let show_profile = content_w > 340.0 && !self.launching;
+                let play_w = if show_profile {
+                    (content_w - profile_w - 12.0).min(340.0)
                 } else {
-                    button(
-                        &mut ui,
-                        &mut self.targets,
-                        [content_x, btn_y, play_w, 46.0],
-                        if self.error.is_some() {
-                            "Try again"
-                        } else if installed {
-                            "Play Minecraft 26.3"
-                        } else {
-                            "Set up Starling"
-                        },
-                        Action::Play,
-                        true,
-                    );
+                    content_w.min(340.0)
+                };
+                let play_rect = [content_x, btn_y, play_w, btn_h];
+                ui.rounded(content_x, btn_y, play_w, btn_h, 16.0, my3_accent());
+                let label = if self.launching {
+                    if installed {
+                        "Starting Starling…"
+                    } else {
+                        "Opening setup…"
+                    }
+                } else if self.error.is_some() {
+                    "Try again"
+                } else if installed {
+                    "Play"
+                } else {
+                    "Set up Starling"
+                };
+                ui.centered_fit(
+                    Face::SemiBold,
+                    20.0,
+                    [content_x + 16.0, btn_y, play_w - 32.0, btn_h],
+                    my3_on_accent(),
+                    label,
+                );
+                if self.launching {
+                    // Progress is unknown while Android restarts the app: a moving segment.
+                    let bar_w = play_w - 48.0;
+                    let seg = bar_w * 0.3;
+                    let sx =
+                        content_x + 24.0 + (bar_w - seg) * self.anim.shimmer_phase.clamp(0.0, 1.0);
+                    ui.rounded(sx, btn_y + btn_h - 10.0, seg, 3.0, 1.5, my3_on_accent());
+                } else if let Some(c) = ui.clip_rect(play_rect) {
+                    self.targets.push((c, Action::Play));
                 }
-                if content_w > 390.0 && !is_launching {
-                    button(
+                if show_profile {
+                    button_rounded(
                         &mut ui,
                         &mut self.targets,
-                        [content_x + play_w + 12.0, btn_y, 134.0, 46.0],
+                        [content_x + play_w + 12.0, btn_y, profile_w, btn_h],
                         &format!("Profile {} v", self.catalog.config.profile + 1),
                         Action::Profile,
                         false,
+                        16.0,
                     );
                 }
             }
@@ -4557,7 +4567,7 @@ impl Launcher {
                         40.0,
                         "ACCENT HEX",
                         &theme_cfg.custom_accent_hex,
-                        "#9A7BFF",
+                        "#C8F53B",
                         self.catalog.editing == Some("theme_accent"),
                     );
                     if let Some(c) = ui.clip_rect(hex_btn_r) {
